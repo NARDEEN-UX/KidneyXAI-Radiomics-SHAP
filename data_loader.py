@@ -173,7 +173,7 @@ class KidneyDatasetLoader:
         X_list, y_list, view_list, id_list = [], [], [], []
 
         for index, row in df_to_load.iterrows():
-            img = cv2.imread(row['file_path'], cv2.IMREAD_GRAYSCALE)
+            img = cv2.imread(row['file_path'], cv2.IMREAD_COLOR)
             if img is not None:
                 img_resized = cv2.resize(img, target_size, interpolation=cv2.INTER_AREA)
                 X_list.append(img_resized)
