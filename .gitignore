@@ -3,3 +3,10 @@
 /workspace.xml
 # Editor-based HTTP Client requests
 /httpRequests/
+# Ignore the dataset
+archive/
+
+# Ignore IDE specific files
+.idea/
+*.pyc
+__pycache__/
