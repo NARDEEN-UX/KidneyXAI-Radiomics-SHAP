@@ -1,6 +1,7 @@
 # Default ignored files
 /shelf/
 /workspace.xml
+testing_roi_localization/
 # Editor-based HTTP Client requests
 /httpRequests/
 # Ignore the dataset
