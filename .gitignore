@@ -6,7 +6,7 @@ testing_roi_localization/
 /httpRequests/
 # Ignore the dataset
 archive/
-
+data_views/
 # Ignore IDE specific files
 .idea/
 *.pyc

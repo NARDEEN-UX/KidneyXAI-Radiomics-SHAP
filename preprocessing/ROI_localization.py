@@ -23,38 +23,47 @@ DEFAULT_DATASET_ROOT = os.path.join(
     "CT-KIDNEY-DATASET-Normal-Cyst-Tumor-Stone",
 )
 
+def _candidate_dataset_roots(dataset_root):
+    """Yield dataset roots, including the duplicated Kaggle folder layout."""
+    dataset_root = os.path.abspath(dataset_root)
+    yield dataset_root
+
+    nested_root = os.path.join(dataset_root, os.path.basename(dataset_root))
+    if os.path.isdir(nested_root):
+        yield nested_root
+
 def _resolve_image_path(row, dataset_root):
     """Finds the actual image file on disk based on CSV row data."""
-    dataset_root = os.path.abspath(dataset_root)
     image_id = str(row.get("image_id", "")).strip()
     class_name = str(row.get("Class", row.get("class_name", row.get("diag", "")))).strip()
     csv_path_value = str(row.get("path", "")).strip().strip('"')
 
-    if csv_path_value:
-        basename = os.path.basename(csv_path_value)
-        candidates = [
-            os.path.join(dataset_root, basename),
-            os.path.join(dataset_root, class_name, basename),
-            os.path.join(dataset_root, class_name.capitalize(), basename),
-            os.path.join(dataset_root, class_name.lower(), basename),
-        ]
-        for candidate in candidates:
-            if os.path.exists(candidate):
-                return candidate
-
-    if image_id:
-        for ext in (".jpg", ".jpeg", ".png", ".bmp"):
-            for class_variant in (class_name, class_name.capitalize(), class_name.lower()):
-                if not class_variant:
-                    continue
-                candidate = os.path.join(dataset_root, class_variant, f"{image_id}{ext}")
+    for root in _candidate_dataset_roots(dataset_root):
+        if csv_path_value:
+            basename = os.path.basename(csv_path_value)
+            candidates = [
+                os.path.join(root, basename),
+                os.path.join(root, class_name, basename),
+                os.path.join(root, class_name.capitalize(), basename),
+                os.path.join(root, class_name.lower(), basename),
+            ]
+            for candidate in candidates:
                 if os.path.exists(candidate):
                     return candidate
 
-        pattern = os.path.join(dataset_root, "**", f"{image_id}.*")
-        matches = [m for m in glob.glob(pattern, recursive=True) if m.lower().endswith((".jpg", ".jpeg", ".png", ".bmp"))]
-        if matches:
-            return matches[0]
+        if image_id:
+            for ext in (".jpg", ".jpeg", ".png", ".bmp"):
+                for class_variant in (class_name, class_name.capitalize(), class_name.lower()):
+                    if not class_variant:
+                        continue
+                    candidate = os.path.join(root, class_variant, f"{image_id}{ext}")
+                    if os.path.exists(candidate):
+                        return candidate
+
+            pattern = os.path.join(root, "**", f"{image_id}.*")
+            matches = [m for m in glob.glob(pattern, recursive=True) if m.lower().endswith((".jpg", ".jpeg", ".png", ".bmp"))]
+            if matches:
+                return matches[0]
 
     return None
 
@@ -170,8 +179,20 @@ def _build_coronal_fixed_crop(grayscale_image, image_id):
     body_w, body_h = geometry["body_w"], geometry["body_h"]
     body_roi = geometry["body_roi"]
 
-    top    = int(round(body_h * 0.15))
-    bottom = int(round(body_h * 0.55))
+
+    # After Stage 1, get body_roi_height
+    if body_h < 560:
+    # Small FOV - kidney tends to fill more of the frame
+        top_ratio, bottom_ratio = 0.50, 0.80
+    elif body_h < 800:
+    # Medium FOV - typical scan
+        top_ratio, bottom_ratio = 0.10, 0.55  
+    else:
+    # Large FOV - full torso, kidney in upper portion only
+        top_ratio, bottom_ratio = 0.20, 0.50
+
+    top    = int(round(body_h * top_ratio))
+    bottom = int(round(body_h * bottom_ratio))
     l_start = int(round(body_w * 0.10))
     l_end   = int(round(body_w * 0.42))
     r_start = int(round(body_w * 0.58))
