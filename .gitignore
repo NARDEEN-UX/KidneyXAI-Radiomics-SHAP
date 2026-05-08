@@ -6,8 +6,17 @@ testing_roi_localization/
 /httpRequests/
 # Ignore the dataset
 archive/
+grouped_patients_data/
+
 data_views/
+
 # Ignore IDE specific files
 .idea/
 *.pyc
 __pycache__/
+venv/
+#testing stuff
+other_vers/
+outputs/
+irrelevant/
+preprocessing/
